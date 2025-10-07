@@ -2,38 +2,45 @@ import java.net.*;
 import java.util.Scanner;
 
 public class ClienteQuizUDP {
-public static void main(String[] args) throws Exception {
-DatagramSocket socket = new DatagramSocket(9876);
-Scanner scanner = new Scanner(System.in);
+    public static void main(String[] args) throws Exception {
+        DatagramSocket socket = new DatagramSocket(); // Porta automática
+        Scanner scanner = new Scanner(System.in);
 
-System.out.println("Aguardando perguntas do Quiz...");
+        int portaServidor = 9876;
+        InetAddress enderecoServidor = InetAddress.getByName("192.168.1.32"); // IP do servidor (local ou público)
 
-while (true) {
-// Recebe a pergunta do servidor (broadcast)
-byte[] buffer = new byte[1024];
-DatagramPacket pacotePergunta = new DatagramPacket(buffer, buffer.length);
-socket.receive(pacotePergunta);
+        // 1️⃣ Enviar registro inicial ao servidor
+        String registro = "REGISTRO";
+        byte[] dadosRegistro = registro.getBytes();
+        DatagramPacket pacoteRegistro = new DatagramPacket(dadosRegistro, dadosRegistro.length, enderecoServidor, portaServidor);
+        socket.send(pacoteRegistro);
 
-String pergunta = new String(pacotePergunta.getData(), 0, pacotePergunta.getLength());
-System.out.println("Pergunta: " + pergunta);
+        System.out.println("Registrado no servidor. Aguardando perguntas...");
 
-System.out.print("Sua resposta: ");
-String resposta = scanner.nextLine();
+        while (true) {
+            // Receber pergunta do servidor
+            byte[] buffer = new byte[1024];
+            DatagramPacket pacotePergunta = new DatagramPacket(buffer, buffer.length);
+            socket.receive(pacotePergunta);
 
-// Envia resposta ao servidor
-byte[] dadosResposta = resposta.getBytes();
-InetAddress enderecoServidor = pacotePergunta.getAddress();
-int portaServidor = pacotePergunta.getPort();
-DatagramPacket pacoteResposta = new DatagramPacket(dadosResposta, dadosResposta.length, enderecoServidor, portaServidor);
-socket.send(pacoteResposta);
+            String pergunta = new String(pacotePergunta.getData(), 0, pacotePergunta.getLength());
+            System.out.println("Pergunta: " + pergunta);
 
-// Recebe feedback do servidor
-byte[] bufferFeedback = new byte[1024];
-DatagramPacket pacoteFeedback = new DatagramPacket(bufferFeedback, bufferFeedback.length);
-socket.receive(pacoteFeedback);
+            System.out.print("Sua resposta: ");
+            String resposta = scanner.nextLine();
 
-String feedback = new String(pacoteFeedback.getData(), 0, pacoteFeedback.getLength());
-System.out.println(feedback + "\n");
-}
-}
+            // Enviar resposta ao servidor
+            byte[] dadosResposta = resposta.getBytes();
+            DatagramPacket pacoteResposta = new DatagramPacket(dadosResposta, dadosResposta.length, enderecoServidor, portaServidor);
+            socket.send(pacoteResposta);
+
+            // Receber feedback do servidor
+            byte[] bufferFeedback = new byte[1024];
+            DatagramPacket pacoteFeedback = new DatagramPacket(bufferFeedback, bufferFeedback.length);
+            socket.receive(pacoteFeedback);
+
+            String feedback = new String(pacoteFeedback.getData(), 0, pacoteFeedback.getLength());
+            System.out.println(feedback + "\n");
+        }
+    }
 }
